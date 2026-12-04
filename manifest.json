@@ -1,0 +1,21 @@
+
+{
+  "id": "./",
+  "name": "Study Studio",
+  "short_name": "Study Studio",
+  "description": "Your personal study and active recall space.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f2ec",
+  "theme_color": "#f5f0e9",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
