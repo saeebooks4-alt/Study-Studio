@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f2ec">
+<title>Notes Studio · Study Studio</title>
+<style>
+:root{--bg:#f6f2ec;--paper:#fffefa;--ink:#34312f;--muted:#89827d;--lav:#e9e1f1;--plum:#79678f;--line:#e9e2da;--shadow:0 8px 28px rgba(65,48,38,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.top{height:66px;background:#fffefa;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:5}
+.brand{font:24px Georgia,serif}.brand span{color:var(--plum)}.top-actions{display:flex;gap:8px;align-items:center}
+.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--plum);color:white}.btn.light{background:white;color:var(--ink);border:1px solid var(--line)}.btn.soft{background:var(--lav);color:var(--ink)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 66px)}
+.sidebar{padding:20px 14px;border-right:1px solid var(--line);background:#f8f5f0}
+.back{display:block;color:var(--plum);text-decoration:none;font-size:13px;margin:0 8px 20px}
+.sidehead{display:flex;justify-content:space-between;align-items:center;padding:0 8px;margin-bottom:10px;font:18px Georgia,serif}
+.note-list{display:grid;gap:6px}.note-row{width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:11px;color:var(--ink)}.note-row.active,.note-row:hover{background:var(--lav)}.note-row strong{display:block;font-size:13px;font-weight:600}.note-row small{display:block;color:var(--muted);margin-top:4px}
+main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;max-width:1100px;margin:0 auto 14px}.meta label{font-size:11px;color:var(--muted);display:block}.meta input{width:100%;border:1px solid var(--line);border-radius:9px;background:#fffefa;padding:10px;margin-top:5px;color:var(--ink)}
+.toolbar{max-width:1100px;margin:0 auto 10px;background:#fffefa;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;box-shadow:var(--shadow)}
+.tool{background:white;border:1px solid var(--line);border-radius:7px;padding:7px 9px;color:var(--ink);min-width:34px}.tool:hover{background:var(--lav)}.tool select{border:0;background:transparent;color:var(--ink);max-width:130px}.sep{height:24px;border-left:1px solid var(--line);margin:0 3px}
+.status{font-size:11px;color:var(--muted);margin-left:auto;padding:0 8px}
+.paper{max-width:1100px;min-height:calc(100vh - 260px);margin:auto;background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);padding:clamp(24px,5vw,70px);outline:none}
+.paper:focus{border-color:#d6c9e3}.paper h1{font:34px Georgia,serif;margin:0 0 18px}.paper h2{font:25px Georgia,serif}.paper h3{font:19px Georgia,serif}.paper p,.paper li{line-height:1.75}.paper blockquote{border-left:3px solid #b7a7c8;padding-left:16px;color:#6f6675}.paper table{border-collapse:collapse;width:100%;margin:16px 0}.paper td,.paper th{border:1px solid var(--line);padding:9px;text-align:left}
+.bottom{max-width:1100px;margin:12px auto;display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.upload{display:none}.sourcebox{max-width:1100px;margin:14px auto;background:#f0ebe4;border:1px solid var(--line);border-radius:12px;padding:12px 15px;display:none}.sourcebox.show{display:block}.sourcebox summary{cursor:pointer;font-size:13px;color:var(--plum)}.sourcebox pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font:12px/1.6 Arial;color:#625b57}
+.empty{padding:18px;color:var(--muted);font-size:13px;text-align:center}
+@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{border-right:0;border-bottom:1px solid var(--line);padding:12px}.back{margin-bottom:10px}.note-list{display:flex;overflow:auto}.note-row{min-width:150px}.meta{grid-template-columns:1fr 1fr}.meta label:first-child{grid-column:1/-1}.top{padding:0 12px}.top-actions .optional{display:none}.paper{min-height:65vh;padding:25px 20px}.paper h1{font-size:28px}.status{width:100%;margin:0;padding:4px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">study <span>studio.</span> <small style="font:12px Arial;color:#89827d">/ notes</small></div>
+  <div class="top-actions">
+    <button class="btn light optional" id="uploadBtn">Upload PDF</button>
+    <button class="btn light optional" id="exportBtn">Export</button>
+    <button class="btn" id="newBtn">+ New note</button>
+  </div>
+</header>
+<div class="app">
+  <aside class="sidebar">
+    <a class="back" href="./index.html">← Back to Study Studio</a>
+    <div class="sidehead"><span>Your notebook</span><button class="btn soft" id="sideNew" title="New note">+</button></div>
+    <div class="note-list" id="noteList"></div>
+    <div class="empty" id="emptyHint">Your saved notes will appear here.</div>
+  </aside>
+  <main>
+    <div class="meta">
+      <label>NOTE TITLE<input id="title" placeholder="Untitled note"></label>
+      <label>SUBJECT<input id="subject" placeholder="e.g. Accountancy"></label>
+      <label>CHAPTER<input id="chapter" placeholder="e.g. Bank Reconciliation"></label>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="Document formatting">
+      <button class="tool" data-cmd="bold" title="Bold"><b>B</b></button>
+      <button class="tool" data-cmd="italic" title="Italic"><i>I</i></button>
+      <button class="tool" data-cmd="underline" title="Underline"><u>U</u></button>
+      <span class="sep"></span>
+      <button class="tool" data-block="H1">Title</button>
+      <button class="tool" data-block="H2">Heading</button>
+      <button class="tool" data-block="H3">Subheading</button>
+      <button class="tool" data-block="P">Body</button>
+      <span class="sep"></span>
+      <button class="tool" data-cmd="insertUnorderedList" title="Bulleted list">• List</button>
+      <button class="tool" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+      <button class="tool" id="quoteBtn">Quote</button>
+      <button class="tool" id="tableBtn">Table</button>
+      <span class="sep"></span>
+      <button class="tool" id="undoBtn">↶</button><button class="tool" id="redoBtn">↷</button>
+      <span class="sep"></span>
+      <button class="tool" id="clearBtn">Clear formatting</button>
+      <span class="status" id="saveStatus">Saved on this device</span>
+    </div>
+    <article class="paper" id="editor" contenteditable="true" spellcheck="true" aria-label="Your notes document">
+      <h1>Start writing your notes</h1>
+      <p>This is your full-page notebook. Add headings, lists, tables and formatted explanations. Your work saves automatically on this device.</p>
+    </article>
+    <div class="sourcebox" id="sourceBox">
+      <details open><summary id="sourceSummary">PDF source extracted</summary><pre id="sourceText"></pre></details>
+    </div>
+    <div class="bottom"><span id="wordCount">0 words</span><span>Autosaved locally · Keep a separate backup of important work</span><span id="pdfStatus"></span></div>
+    <input class="upload" id="pdfInput" type="file" accept="application/pdf,.txt">
+  </main>
+</div>
+<script>
+(function(){
+  const KEY='ss_notes_v3';
+  const $=id=>document.getElementById(id);
+  let notes=[],activeId=null,saveTimer=null,sourceText='';
+  try{notes=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){notes=[]}
+  const editor=$('editor');
+  const defaultHtml='<h1>Start writing your notes</h1><p>This is your full-page notebook. Add headings, lists, tables and formatted explanations. Your work saves automatically on this device.</p>';
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(notes));$('saveStatus').textContent='Saved on this device'}catch(e){$('saveStatus').textContent='Storage full — export a backup';}}
+  function current(){return notes.find(n=>n.id===activeId)}
+  function updateCurrent(){
+    const n=current();if(!n)return;
+    n.title=$('title').value.trim()||'Untitled note';n.subject=$('subject').value.trim();n.chapter=$('chapter').value.trim();n.html=editor.innerHTML;n.sourceText=sourceText;n.updated=Date.now();
+    persist();renderList();countWords();
+  }
+  function scheduleSave(){$('saveStatus').textContent='Saving…';clearTimeout(saveTimer);saveTimer=setTimeout(updateCurrent,450)}
+  function newNote(){
+    const n={id:String(Date.now())+Math.random().toString(16).slice(2),title:'Untitled note',subject:'',chapter:'',html:defaultHtml,sourceText:'',updated:Date.now()};
+    notes.unshift(n);activeId=n.id;sourceText='';loadNote(n);persist();renderList();$('title').focus();$('title').select();
+  }
+  function loadNote(n){
+    activeId=n.id;$('title').value=n.title||'';$('subject').value=n.subject||'';$('chapter').value=n.chapter||'';
+    editor.innerHTML=n.html||defaultHtml;sourceText=n.sourceText||'';
+    $('sourceBox').classList.toggle('show',!!sourceText);$('sourceText').textContent=sourceText;$('sourceSummary').textContent='Extracted source text — '+sourceText.length.toLocaleString()+' characters';
+    $('pdfStatus').textContent=n.sourceName?'Source: '+n.sourceName:'';renderList();countWords();
+  }
+  function renderList(){
+    $('noteList').innerHTML='';$('emptyHint').style.display=notes.length?'none':'block';
+    notes.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).forEach(n=>{
+      const b=document.createElement('button');b.className='note-row'+(n.id===activeId?' active':'');
+      const strong=document.createElement('strong');strong.textContent=n.title||'Untitled note';
+      const small=document.createElement('small');small.textContent=[n.subject,n.chapter].filter(Boolean).join(' · ')||'No subject';
+      b.append(strong,small);b.onclick=()=>{if(activeId)updateCurrent();loadNote(n)};$('noteList').appendChild(b);
+    });
+  }
+  function countWords(){
+    const text=editor.innerText||'';const count=text.trim()?text.trim().split(/\s+/).length:0;$('wordCount').textContent=count+' words';
+  }
+  function exec(cmd,value){editor.focus();document.execCommand(cmd,false,value);scheduleSave()}
+  document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>exec(b.dataset.cmd)));
+  document.querySelectorAll('[data-block]').forEach(b=>b.addEventListener('click',()=>exec('formatBlock',b.dataset.block)));
+  $('quoteBtn').onclick=()=>exec('formatBlock','BLOCKQUOTE');
+  $('undoBtn').onclick=()=>exec('undo');$('redoBtn').onclick=()=>exec('redo');
+  $('tableBtn').onclick=()=>{const rows=prompt('How many rows?','3');if(!rows)return;const cols=prompt('How many columns?','2');if(!cols)return;const r=Math.min(12,Math.max(1,Number(rows)||3)),c=Math.min(8,Math.max(1,Number(cols)||2));let html='<table><tbody>';for(let i=0;i<r;i++){html+='<tr>';for(let j=0;j<c;j++)html+='<td>Cell</td>';html+='</tr>'}html+='</tbody></table><p></p>';exec('insertHTML',html)};
+  $('clearBtn').onclick=()=>{if(confirm('Remove formatting from the selected text?'))exec('removeFormat')};
+  ['title','subject','chapter'].forEach(id=>$(id).addEventListener('input',scheduleSave));
+  editor.addEventListener('input',()=>{scheduleSave();countWords()});
+  $('newBtn').onclick=$('sideNew').onclick=newNote;
+  $('uploadBtn').onclick=()=>$('pdfInput').click();
+  $('pdfInput').addEventListener('change',async e=>{
+    const file=e.target.files&&e.target.files[0];if(!file)return;
+    if(!activeId)newNote();$('pdfStatus').textContent='Reading '+file.name+'…';
+    try{
+      let extracted='';
+      if(file.type==='text/plain'||file.name.toLowerCase().endsWith('.txt'))extracted=await file.text();
+      else{
+        if(!window.pdfjsLib)throw new Error('PDF reader could not load. Check your internet connection and try again.');
+        pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const data=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data}).promise;
+        for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){const page=await pdf.getPage(pageNo);const tc=await page.getTextContent();extracted+='\\n\\n--- Page '+pageNo+' ---\\n'+tc.items.map(x=>x.str).join(' ')}
+      }
+      if(extracted.length>1200000)throw new Error('This file extracts to more than 1.2 million characters. Please split it into smaller PDFs.');
+      sourceText=extracted;const n=current();if(n){n.sourceName=file.name;n.sourceText=sourceText}
+      $('sourceBox').classList.add('show');$('sourceText').textContent=sourceText;$('sourceSummary').textContent='Extracted source text — '+sourceText.length.toLocaleString()+' characters';
+      if(!$('title').value.trim())$('title').value=file.name.replace(/\\.pdf$/i,'');
+      if(!editor.innerText.trim()||editor.innerText.includes('Start writing your notes'))editor.innerHTML='<h1>'+file.name.replace(/[&<>"]/g,'')+'</h1><p>Source document uploaded. Use the extracted text panel below as your reference while preparing notes.</p>';
+      updateCurrent();$('pdfStatus').textContent='Imported: '+file.name+' · '+(extracted.trim().split(/\\s+/).length)+' words';
+    }catch(err){alert('Could not read this file: '+err.message);$('pdfStatus').textContent='Import failed'}
+    e.target.value='';
+  });
+  $('exportBtn').onclick=()=>{
+    updateCurrent();const n=current();if(!n)return;
+    const html='<!doctype html><meta charset="utf-8"><title>'+String(n.title).replace(/[&<>"]/g,'')+'</title><h1>'+String(n.title).replace(/[&<>"]/g,'')+'</h1>'+n.html+(n.sourceText?'<hr><h2>Extracted source</h2><pre>'+n.sourceText.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))+'</pre>':'');
+    const blob=new Blob([html],{type:'text/html'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(n.title||'study-notes')+'.html';a.click();URL.revokeObjectURL(url);
+  };
+  window.addEventListener('beforeunload',updateCurrent);
+  if(notes.length)loadNote(notes.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))[0]);else newNote();
+})();
+</script>
+</body>
+</html>
