@@ -26,6 +26,7 @@ main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-
 .bottom{max-width:1100px;margin:12px auto;display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:12px;flex-wrap:wrap}
 .upload{display:none}.sourcebox{max-width:1100px;margin:14px auto;background:#f0ebe4;border:1px solid var(--line);border-radius:12px;padding:12px 15px;display:none}.sourcebox.show{display:block}.sourcebox summary{cursor:pointer;font-size:13px;color:var(--plum)}.sourcebox pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font:12px/1.6 Arial;color:#625b57}
 .empty{padding:18px;color:var(--muted);font-size:13px;text-align:center}
+@media print{body{background:white}.top,.sidebar,.meta,.toolbar,.bottom,.sourcebox{display:none!important}.app{display:block;min-height:0}main{padding:0}.paper{border:0;box-shadow:none;max-width:none;min-height:0;padding:0}.paper h1{font-size:26pt}}
 @media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{border-right:0;border-bottom:1px solid var(--line);padding:12px}.back{margin-bottom:10px}.note-list{display:flex;overflow:auto}.note-row{min-width:150px}.meta{grid-template-columns:1fr 1fr}.meta label:first-child{grid-column:1/-1}.top{padding:0 12px}.top-actions .optional{display:none}.paper{min-height:65vh;padding:25px 20px}.paper h1{font-size:28px}.status{width:100%;margin:0;padding:4px}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -35,7 +36,11 @@ main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-
   <div class="brand">study <span>studio.</span> <small style="font:12px Arial;color:#89827d">/ notes</small></div>
   <div class="top-actions">
     <button class="btn light optional" id="uploadBtn">Upload PDF</button>
+    <button class="btn light optional" id="printBtn">Print / PDF</button>
     <button class="btn light optional" id="exportBtn">Export</button>
+    <button class="btn light optional" id="duplicateBtn">Duplicate</button>
+    <button class="btn light optional" id="deleteBtn">Delete</button>
+    <button class="btn light optional" id="fullscreenBtn">Full screen</button>
     <button class="btn" id="newBtn">+ New note</button>
   </div>
 </header>
@@ -43,6 +48,7 @@ main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-
   <aside class="sidebar">
     <a class="back" href="./index.html">← Back to Study Studio</a>
     <div class="sidehead"><span>Your notebook</span><button class="btn soft" id="sideNew" title="New note">+</button></div>
+    <input id="noteSearch" placeholder="Search your notes…" aria-label="Search notes" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fffefa;margin:0 0 10px">
     <div class="note-list" id="noteList"></div>
     <div class="empty" id="emptyHint">Your saved notes will appear here.</div>
   </aside>
@@ -111,7 +117,8 @@ main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-
   }
   function renderList(){
     $('noteList').innerHTML='';$('emptyHint').style.display=notes.length?'none':'block';
-    notes.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).forEach(n=>{
+    const q=($('noteSearch')?.value||'').toLowerCase().trim();
+    notes.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(n=>[n.title,n.subject,n.chapter].join(' ').toLowerCase().includes(q)).forEach(n=>{
       const b=document.createElement('button');b.className='note-row'+(n.id===activeId?' active':'');
       const strong=document.createElement('strong');strong.textContent=n.title||'Untitled note';
       const small=document.createElement('small');small.textContent=[n.subject,n.chapter].filter(Boolean).join(' · ')||'No subject';
@@ -131,6 +138,25 @@ main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-
   ['title','subject','chapter'].forEach(id=>$(id).addEventListener('input',scheduleSave));
   editor.addEventListener('input',()=>{scheduleSave();countWords()});
   $('newBtn').onclick=$('sideNew').onclick=newNote;
+  $('noteSearch').addEventListener('input',renderList);
+  $('duplicateBtn').onclick=()=>{
+    updateCurrent();const n=current();if(!n)return;
+    const copy={...n,id:String(Date.now())+Math.random().toString(16).slice(2),title:(n.title||'Untitled note')+' (copy)',updated:Date.now()};
+    notes.unshift(copy);loadNote(copy);persist();
+  };
+  $('deleteBtn').onclick=()=>{
+    const n=current();if(!n)return;
+    if(!confirm('Delete “'+(n.title||'Untitled note')+'” from this device? This cannot be undone.'))return;
+    notes=notes.filter(x=>x.id!==activeId);activeId=null;sourceText='';
+    if(notes.length)loadNote(notes[0]);else newNote();
+    persist();renderList();
+  };
+  $('fullscreenBtn').onclick=async()=>{
+    try{if(!document.fullscreenElement)await $('editor').requestFullscreen();else await document.exitFullscreen();}
+    catch(e){alert('Full screen is not available in this browser.')}
+  };
+  document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+  $('printBtn').onclick=()=>{updateCurrent();window.print()};
   $('uploadBtn').onclick=()=>$('pdfInput').click();
   $('pdfInput').addEventListener('change',async e=>{
     const file=e.target.files&&e.target.files[0];if(!file)return;
@@ -145,6 +171,7 @@ main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-
         for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){const page=await pdf.getPage(pageNo);const tc=await page.getTextContent();extracted+='\n\n--- Page '+pageNo+' ---\n'+tc.items.map(x=>x.str).join(' ')}
       }
       if(extracted.length>1200000)throw new Error('This file extracts to more than 1.2 million characters. Please split it into smaller PDFs.');
+      if(!extracted.trim())throw new Error('No selectable text was found. This may be a scanned/image-only PDF; OCR support is not included yet. Try a text-based PDF.');
       sourceText=extracted;const n=current();if(n){n.sourceName=file.name;n.sourceText=sourceText}
       $('sourceBox').classList.add('show');$('sourceText').textContent=sourceText;$('sourceSummary').textContent='Extracted source text — '+sourceText.length.toLocaleString()+' characters';
       if(!$('title').value.trim())$('title').value=file.name.replace(/\.pdf$/i,'');
@@ -155,8 +182,9 @@ main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-
   });
   $('exportBtn').onclick=()=>{
     updateCurrent();const n=current();if(!n)return;
-    const html='<!doctype html><meta charset="utf-8"><title>'+String(n.title).replace(/[&<>"]/g,'')+'</title><h1>'+String(n.title).replace(/[&<>"]/g,'')+'</h1>'+n.html+(n.sourceText?'<hr><h2>Extracted source</h2><pre>'+n.sourceText.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))+'</pre>':'');
-    const blob=new Blob([html],{type:'text/html'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(n.title||'study-notes')+'.html';a.click();URL.revokeObjectURL(url);
+    const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(n.title)+'</title><style>body{font:16px/1.7 Arial;max-width:850px;margin:50px auto;padding:0 20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8px}</style></head><body><h1>'+esc(n.title)+'</h1>'+n.html+(n.sourceText?'<hr><h2>Extracted source</h2><pre>'+esc(n.sourceText)+'</pre>':'')+'</body></html>';
+    const blob=new Blob([html],{type:'text/html'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(n.title||'study-notes')+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   window.addEventListener('beforeunload',updateCurrent);
   if(notes.length)loadNote(notes.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))[0]);else newNote();
