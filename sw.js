@@ -1,9 +1,10 @@
 
-const CACHE_NAME = "study-studio-v1";
+const CACHE_NAME = "study-studio-v3";
 
 const FILES = [
   "./",
   "./index.html",
+  "./notes-studio.html",
   "./manifest.json",
   "./icon.svg"
 ];
