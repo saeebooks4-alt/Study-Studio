@@ -142,14 +142,14 @@ main{min-width:0;padding:24px clamp(14px,4vw,54px) 50px}.meta{display:grid;grid-
         if(!window.pdfjsLib)throw new Error('PDF reader could not load. Check your internet connection and try again.');
         pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         const data=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data}).promise;
-        for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){const page=await pdf.getPage(pageNo);const tc=await page.getTextContent();extracted+='\\n\\n--- Page '+pageNo+' ---\\n'+tc.items.map(x=>x.str).join(' ')}
+        for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){const page=await pdf.getPage(pageNo);const tc=await page.getTextContent();extracted+='\n\n--- Page '+pageNo+' ---\n'+tc.items.map(x=>x.str).join(' ')}
       }
       if(extracted.length>1200000)throw new Error('This file extracts to more than 1.2 million characters. Please split it into smaller PDFs.');
       sourceText=extracted;const n=current();if(n){n.sourceName=file.name;n.sourceText=sourceText}
       $('sourceBox').classList.add('show');$('sourceText').textContent=sourceText;$('sourceSummary').textContent='Extracted source text — '+sourceText.length.toLocaleString()+' characters';
-      if(!$('title').value.trim())$('title').value=file.name.replace(/\\.pdf$/i,'');
+      if(!$('title').value.trim())$('title').value=file.name.replace(/\.pdf$/i,'');
       if(!editor.innerText.trim()||editor.innerText.includes('Start writing your notes'))editor.innerHTML='<h1>'+file.name.replace(/[&<>"]/g,'')+'</h1><p>Source document uploaded. Use the extracted text panel below as your reference while preparing notes.</p>';
-      updateCurrent();$('pdfStatus').textContent='Imported: '+file.name+' · '+(extracted.trim().split(/\\s+/).length)+' words';
+      updateCurrent();$('pdfStatus').textContent='Imported: '+file.name+' · '+(extracted.trim().split(/\s+/).length)+' words';
     }catch(err){alert('Could not read this file: '+err.message);$('pdfStatus').textContent='Import failed'}
     e.target.value='';
   });
